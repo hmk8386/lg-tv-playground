@@ -1,73 +1,182 @@
 # LG TV Playground
 
-Experimenting with LG webOS TVs using Node.js and [`lgtv2`](https://www.npmjs.com/package/lgtv2).
+A small collection of experiments for controlling LG webOS TVs over a local network.
 
-This project lets you control an LG webOS TV over the local network from a PC:
-- `notify.js` sends a toast notification to the TV.
-- `remote.js` runs a web-based remote control UI (Express) on port `8787`.
+`lg-tv-playground` provides a lightweight web-based remote control and a command-line notification tool, built with Node.js and [`lgtv2`](https://www.npmjs.com/package/lgtv2).
 
-## Requirements
+> **Project status:** Experimental and currently inactive. This repository is a personal playground, not a production-ready application.
 
-- Node.js 18+
-- An LG webOS TV on the same local network as the PC
-- TV and PC on the same Wi-Fi/LAN
+## Features
 
-## Install
+### Web Remote
+
+Control your LG webOS TV from a browser on your computer or another device on the same network.
+
+- **Remote control** - D-pad navigation, OK, Back, Home, Menu, Info, and other remote keys.
+- **Volume** - Volume up/down, mute, and volume status.
+- **Media controls** - Play, pause, stop, and rewind.
+- **App management** - Browse installed apps and launch them.
+- **Input switching** - Discover and switch between available HDMI and other inputs.
+- **Power controls** - Check power status, turn off the TV, and send Wake-on-LAN packets.
+- **Browser integration** - Open the remote control interface directly on the TV.
+
+### Toast Notifications
+
+Send custom toast messages directly to your TV from the command line.
+
+- Connect to a TV over the local network.
+- Enter a custom message interactively.
+- Save and reuse the TV's IP address.
+
+## Getting Started
+
+### Requirements
+
+- [Node.js](https://nodejs.org/) 18 or later
+- An LG TV running webOS
+- A computer and TV connected to the same local network
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/hmk8386/lg-tv-playground.git
+cd lg-tv-playground
+```
+
+Install dependencies:
 
 ```bash
 npm install
 ```
 
-## Usage
+### Run the Web Remote
 
-### Send a toast notification
+Start the server:
+
+```bash
+npm start
+```
+
+Open the interface:
+
+- **On your computer:** http://localhost:8787
+- **On another device:** `http://<YOUR_PC_IP>:8787`
+
+Enter your TV's IP address and select **Connect**.
+
+On the first connection, a pairing request may appear on your TV. Accept it to authorize the connection.
+
+### Send a Toast Notification
+
+Run:
 
 ```bash
 node notify.js
 ```
 
-Edit `TV_IP` in `notify.js` to match your TV's IP address before running.
+Follow the prompts to enter your TV's IP address and notification message.
 
-### Run the web remote
+The TV address is saved locally in `tv-ip.txt` for subsequent use.
 
-```bash
-node remote.js
+## API Reference
+
+The web remote exposes a small HTTP API on port `8787`.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/status` | Get connection, volume, and power status |
+| `POST` | `/api/connect` | Connect to a TV |
+| `POST` | `/api/key` | Send a remote control key |
+| `POST` | `/api/action` | Execute a supported action |
+| `POST` | `/api/launch` | Launch an installed application |
+| `POST` | `/api/input` | Switch TV input |
+
+### Examples
+
+Connect to a TV:
+
+```http
+POST /api/connect
+Content-Type: application/json
+
+{
+  "host": "192.168.1.100"
+}
 ```
 
-Then open:
+Send a remote key:
 
-- On the PC: `http://localhost:8787`
-- On a phone on the same Wi-Fi: `http://<PC_LAN_IP>:8787`
+```http
+POST /api/key
+Content-Type: application/json
 
-Enter the TV's IP address in the UI and click **Connect**. The first connection may require accepting a pairing prompt on the TV.
+{
+  "key": "HOME"
+}
+```
 
-## Features
+Execute an action:
 
-- D-pad navigation, OK/Back/Home/Menu/Info/Mute
-- Volume up/down and mute
-- Media controls (play/pause/rewind)
-- App list and launch
-- HDMI/input switching
-- Power status, turn off, Wake-on-LAN
-- Open the remote page on the TV browser
+```http
+POST /api/action
+Content-Type: application/json
 
-## API endpoints
+{
+  "action": "off"
+}
+```
 
-| Method | Path | Description |
-| --- | --- | --- |
-| GET | `/api/status` | Connection status, host, volume, power |
-| POST | `/api/connect` | Connect to a TV by host |
-| POST | `/api/key` | Send a remote key |
-| POST | `/api/action` | Run an action (`volume`, `mute`, `apps`, `inputs`, `power`, `off`, `wake`, `youtube`, `browser`) |
-| POST | `/api/launch` | Launch an app by id |
-| POST | `/api/input` | Switch to an input by id |
+Supported actions include:
 
-## Notes
+`volume`, `mute`, `apps`, `inputs`, `power`, `off`, `wake`, `youtube`, and `browser`.
 
-- Some commands depend on the TV model and webOS firmware.
-- Desktop screen mirroring is not provided by the remote API; use Windows `Win + K` (Miracast) or an HDMI cable.
-- Only use on a trusted local network.
+## Project Structure
+
+```text
+lg-tv-playground/
+├── notify.js          # CLI toast notification tool
+├── remote.js          # Express server and web remote interface
+├── package.json       # Project metadata and dependencies
+├── package-lock.json  # Dependency lockfile
+├── .gitignore
+└── README.md
+```
+
+## How It Works
+
+The project uses [`lgtv2`](https://www.npmjs.com/package/lgtv2) to communicate with LG webOS TVs over the local network.
+
+The remote interface is served by an Express server. Browser interactions are sent to the server through HTTP endpoints, which translate them into webOS commands using the TV's SmartShare/SSAP interfaces.
+
+Wake-on-LAN is handled separately from normal webOS remote commands. Turning the TV off and waking it up use different mechanisms.
+
+## Limitations
+
+- Compatibility depends on the TV model and webOS version.
+- Some commands may not be available on every TV.
+- Initial pairing requires confirmation on the TV.
+- Wake-on-LAN depends on network configuration and TV standby settings.
+- The project has not been extensively tested across different TV models.
+
+## Security
+
+This project is designed for trusted local networks.
+
+The Express server listens on all network interfaces and does not implement authentication. Anyone who can access the server may be able to issue TV control commands.
+
+Do not expose port `8787` directly to the public internet.
+
+## Dependencies
+
+- [lgtv2](https://www.npmjs.com/package/lgtv2) - LG webOS TV communication.
+- [Express](https://expressjs.com/) - HTTP server for the web remote.
 
 ## License
 
-MIT
+This project is licensed under the [MIT License](LICENSE).
+
+---
+
+Made for experimenting with LG webOS TVs.
